@@ -1,0 +1,4 @@
+[project]
+name = "lajov"
+version = "0.1.0"
+description = "Header typ checks for JSON Web Tokens (python, single file, no dependencies)"
