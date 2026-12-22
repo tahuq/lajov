@@ -1,99 +1,110 @@
-# lajov
+# cebob
 
-lajov validates JSON Web Tokens for header typ and reports problems in a stable, sortable format.
+Pairing of AAAA entries in DNS zones sank three of my releases, which is why cebob exists as a lone TypeScript script.
 
-Header typ checks for JSON Web Tokens (python, single file, no dependencies)
+cebob: TypeScript checker for IPv6 record pairing in DNS
 
-## Documentation
 
-- [Usage](./USAGE.md)
-- [Design](./DESIGN.md)
-- [Releases](https://github.com/tahuq/lajov/releases)
-- [Wiki](https://github.com/tahuq/lajov/wiki)
+## Further material
 
-## Setup
+- [Operating guide](./USAGE.md) - switches and status values
+- [Rationale](./DESIGN.md) - coverage and report layout
+- [Asked often](./FAQ.md) - on AAAA pairing
+- [Version notes](./CHANGELOG.md) - what differs per release
+- [Worked samples](./EXAMPLES.md) - files beside their results
+- [Built versions](../../releases) and the [wiki pages](../../wiki)
+
+## Background reason
+
+Put briefly, a star entry stays silent for any name that already exists under some other type. Also, TXT records longer than 255 bytes are split into several strings.
+
+## Installation
 
 ```sh
-pip install git+https://github.com/tahuq/lajov
+npm i github:gomyx/cebob
 ```
 
-Zero dependencies; requires Python 3.10 or newer.
+Single file, standard library only. Works on Node 20 or newer.
 
-## Quick start
+## Invocation
 
 ```sh
-python -m lajov sample.jwt
+npx cebob sample.dns
 ```
 
 From code:
 
-```python
-from main import run
+```ts
+import { run as pair } from "./index";
 
-code = run(["--apply", "sample.jwt"])
-raise SystemExit(code)
+process.exitCode = pair(["--write", "apex.dns"]);
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+The status is 0 if clean, 1 if something was reported and 4 if input cannot be read.
 
-## Command-line options
+## Flags
 
-| Option | Effect |
+| Switch | Behaviour |
 |---|---|
-| `--first N` | check only the first N tokens |
-| `--apply` | write fixes to a new file |
-| `--stop` | halt after the first failing check |
+| `--limit N` | inspect at most N records |
+| `--write` | the repaired text goes to <input>.fixed |
+| `--fail-fast` | stop at the first finding |
 
-## The problem
+## What it catches
 
-Edge cases drive this project. Example one: alg none must be rejected, or anyone can forge a token. Example two: exp, nbf and iat are seconds since the epoch, not milliseconds.
+- SPF allows at most 10 DNS lookups during evaluation.
+- A CNAME cannot coexist with other records at the same name.
+- Trailing dots make a name absolute; without one it may be completed with a search domain.
 
-## Checks
+## Asked and answered
 
-- Clock skew between issuer and verifier needs a small leeway.
-- Base64url drops padding, so standard base64 decoders may fail.
-- The payload is only encoded, not encrypted, unless it is a JWE.
-- HS256 and RS256 confusion lets a public key be used as an HMAC secret.
+**What is the point of a single module?**
+Copying it into your repository is easy, and reading it through takes minutes.
 
-## Common questions
+**Can it sit in a shell pipeline?**
+Mostly that is how it gets used. Check the exit code, or parse the ndjson.
 
-**Does it touch the original JSON Web Tokens?**
-Never. Fixes, if requested, go to a new file.
+**Is the ordering deterministic?**
+Findings are ordered by position, then by rule name.
 
-**Same input, same output?**
-Yes, byte for byte.
+**Is there a size ceiling?**
+Entries are read singly, therefore disk capacity matters long before memory.
 
 
-## Reporting issues
+## Known gaps
 
-Please paste the exact input; most bugs are edge cases.
+Broken entries get reported and are left unfixed.
 
-## Reference
+## Contributing
 
-Alg none must be rejected, or anyone can forge a token. Exp, nbf and iat are seconds since the epoch, not milliseconds. Clock skew between issuer and verifier needs a small leeway. Base64url drops padding, so standard base64 decoders may fail. The payload is only encoded, not encrypted, unless it is a JWE. HS256 and RS256 confusion lets a public key be used as an HMAC secret.
+If it mis-reports something, attach the input; that is all I need.
 
-## Example run
+## Notes on DNS records
+
+Wildcard records do not match names that exist with other types. Long TXT values travel as several shorter strings. Sender Policy Framework checks are capped at ten queries. A CNAME cannot coexist with other records at the same name. Trailing dots make a name absolute; without one it may be completed with a search domain. TTLs are cached by resolvers, so lowering one takes effect only after the old TTL.
+
+## Sample output
 
 ```
-[OK] lajov token=1 alg none must be rejected, or anyone can forge a token
-[OK] lajov token=2 exp, nbf and iat are seconds since the epoch, not millisecon
-[WARN] lajov token=3 clock skew between issuer and verifier needs a small leeway
-[WARN] lajov token=4 base64url drops padding, so standard base64 decoders may fai
-[FIXABLE] lajov token=5 the payload is only encoded, not encrypted, unless it is a J
-[WARN] lajov token=6 HS256 and RS256 confusion lets a public key be used as an HM
-[FIXABLE] lajov token=7 alg none must be rejected, or anyone can forge a token
-[OK] lajov token=8 exp, nbf and iat are seconds since the epoch, not millisecon
-[OK] lajov token=9 clock skew between issuer and verifier needs a small leeway
+cebob [repair] record #1: wildcard records do not match names that exist with other ty
+cebob [pass] record #2: TXT records longer than 255 bytes are split into several str
+cebob [pass] record #3: SPF allows at most 10 DNS lookups during evaluation
+cebob [pass] record #4: a CNAME cannot coexist with other records at the same name
+cebob [pass] record #5: trailing dots make a name absolute; without one it may be co
+cebob [repair] record #6: TTLs are cached by resolvers, so lowering one takes effect o
+cebob [note] record #7: wildcard records do not match names that exist with other ty
+cebob [repair] record #8: TXT records longer than 255 bytes are split into several str
+cebob [note] record #9: SPF allows at most 10 DNS lookups during evaluation
 ```
 
-## How it is tested
+## Tests
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
 
-## Principles
+## Choices made
 
-Results on stdout, errors on stderr. Unclear input is flagged rather than interpreted. Fails closed; options open it up.
+Output is ordered and reproducible. Where something is unclear, it says so instead of assuming. Flags only, no config file.
 
 ## Releases
 
-- No release yet.
+- v0.1.0: the first tag.
