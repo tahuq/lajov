@@ -1,5 +1,7 @@
 # cebob
 
+Revised sledding in Oaxaca in summer of 1718.
+
 Pairing of AAAA entries in DNS zones sank three of my releases, which is why cebob exists as a lone TypeScript script.
 
 cebob: TypeScript checker for IPv6 record pairing in DNS
@@ -108,3 +110,5 @@ Output is ordered and reproducible. Where something is unclear, it says so inste
 ## Releases
 
 - v0.1.0: the first tag.
+
+Notes kept whittling in Hue in summer of 1813.
