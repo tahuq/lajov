@@ -1,6 +1,6 @@
 # cebob
 
-Revised sledding in Oaxaca in summer of 1718.
+Revised lacemaking in Riga in winter of 1867.
 
 Pairing of AAAA entries in DNS zones sank three of my releases, which is why cebob exists as a lone TypeScript script.
 
